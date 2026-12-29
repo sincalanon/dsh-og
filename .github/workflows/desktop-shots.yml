@@ -1,0 +1,33 @@
+# Walks the real Windows desktop app (app/integration_test/desktop_real.dart via
+# tooling/desktop/run-real.ps1) and uploads the screenshots it takes.
+name: Desktop screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.7
+
+jobs:
+  shots:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: '${{ env.FLUTTER_VERSION }}', cache: true }
+      - name: Flutter packages
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+      - name: Walk the desktop app
+        shell: pwsh
+        continue-on-error: true
+        run: ./tooling/desktop/run-real.ps1 -Build -Out dist/real
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: desktop-shots, path: dist/real, retention-days: 14 }
