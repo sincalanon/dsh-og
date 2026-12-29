@@ -178,6 +178,9 @@ flutter:
           style: italic
 
   assets:
+    # dsh-og brand: the round whale logo and the banner behind the desktop window.
+    - assets/brand/logo.png
+    - assets/brand/banner.png
     # The Mac's menu bar icon (tooling/desktop/make-macos-icons.py).
     - path: assets/brand/menu_bar.png
       platforms: [macos]

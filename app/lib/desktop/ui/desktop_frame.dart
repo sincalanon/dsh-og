@@ -298,7 +298,11 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
                 removeLeft: true,
                 removeRight: true,
                 child: _LinuxWindowChrome(
-                  child: Column(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const _BannerBackdrop(),
+                      Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       RepaintBoundary(
@@ -325,6 +329,8 @@ class DesktopFrameState extends ConsumerState<DesktopFrame> with SingleTickerPro
                                 ),
                         ),
                       ),
+                    ],
+                  ),
                     ],
                   ),
                 ),
@@ -786,6 +792,30 @@ class _QuietPush extends PageTransitionsBuilder {
         animation: curved,
         child: child,
         builder: (context, child) => Transform.translate(offset: Offset(24 * (1 - curved.value), 0), child: child),
+      ),
+    );
+  }
+}
+
+/// dsh-og: the rainbow whale banner, faint, behind the whole desktop window.
+class _BannerBackdrop extends StatelessWidget {
+  const _BannerBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Align(
+          alignment: const Alignment(0.45, 0.2),
+          child: FractionallySizedBox(
+            widthFactor: 0.62,
+            child: Opacity(
+              opacity: dark ? 0.26 : 0.2,
+              child: Image.asset('assets/brand/banner.png', fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+            ),
+          ),
+        ),
       ),
     );
   }

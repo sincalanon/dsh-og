@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -55,6 +57,25 @@ class BrandMark extends StatelessWidget {
         : Theme.of(context).brightness == Brightness.dark
         ? _Style.dark
         : _Style.light;
+    if (style != _Style.mono) {
+      // dsh-og: the round whale logo in place of the vector glyph.
+      final box = tile ? Size.square(size) : Size(size * aspect, size);
+      return Semantics(
+        label: AppInfo.wordmark,
+        image: true,
+        child: SizedBox.fromSize(
+          size: box,
+          child: Center(
+            child: Image.asset(
+              'assets/brand/logo.png',
+              width: math.min(box.width, box.height),
+              height: math.min(box.width, box.height),
+              filterQuality: FilterQuality.medium,
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       label: AppInfo.wordmark,
       image: true,
