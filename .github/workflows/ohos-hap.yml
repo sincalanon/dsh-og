@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: ''
+      release_tag:
+        description: Attach the HAP to this existing GitHub Release (empty = do not upload)
+        required: false
+        type: string
+        default: ''
       aot_run_id:
         description: Optional ohos-compile.yml run ID to reuse existing ohos-aot-<sha> artifact
         required: false
@@ -20,7 +25,7 @@ on:
         default: ''
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -164,7 +169,7 @@ jobs:
 
           # 2. Verified prebuilt OHOS arm64-v8a native libs from public bootstrap release
           gh release download "${NATIVE_BOOTSTRAP_TAG}" \
-            --repo "${{ github.repository }}" \
+            --repo ccch1mneyyy/dsh-Go \
             --pattern "${NATIVE_BOOTSTRAP_ASSET}" \
             --dir "$work"
           echo "${NATIVE_BOOTSTRAP_SHA256}  ${work}/${NATIVE_BOOTSTRAP_ASSET}" | sha256sum -c -
@@ -235,3 +240,15 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+      - name: Attach the HAP to the release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          HAP: ${{ steps.build.outputs.hap }}
+        run: |
+          set -euo pipefail
+          out="${RUNNER_TEMP}/dsh-og-ohos-${TAG#v}-unsigned.hap"
+          cp "$HAP" "$out"
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber "$out"
