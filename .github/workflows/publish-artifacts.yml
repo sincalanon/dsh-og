@@ -1,0 +1,38 @@
+# Uploads the artifacts of an earlier run to an existing GitHub Release, or
+# prints a small artifact as base64 to the log (mode=dump).
+name: Publish artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: Run whose artifacts to take, required: true, type: string }
+      tag: { description: Release tag (upload mode), required: false, default: '', type: string }
+      name: { description: Artifact name (empty = all), required: false, default: '', type: string }
+      mode: { description: upload or dump, required: false, default: upload, type: string }
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          name: ${{ inputs.name }}
+          path: assets
+          merge-multiple: ${{ inputs.name == '' }}
+      - if: inputs.mode == 'dump'
+        run: |
+          find assets -type f -exec ls -la {} \;
+          echo "BEGIN-B64"; tar czf - -C assets . | base64 -w 0; echo; echo "END-B64"
+      - if: inputs.mode == 'upload'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          ls -la assets
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber assets/*

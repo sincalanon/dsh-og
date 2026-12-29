@@ -83,6 +83,8 @@ jobs:
       - name: Gradle wrapper
         working-directory: app/android
         run: test -f gradlew || gradle wrapper --gradle-version "$GRADLE_VERSION" --distribution-type all
+      - name: Android NDK for tawcroot
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null
       - name: Use a Termux mirror that keeps pinned package versions
         # packages.termux.dev drops superseded versions; every download is still sha256-pinned.
         run: sed -i 's#^TERMUX_REPO=.*#TERMUX_REPO="https://mirror.mwt.me/termux/main"#' runtime/build-runtime.sh
@@ -145,6 +147,4 @@ jobs:
         run: |
           ls -la assets
           (cd assets && sha256sum * > SHA256SUMS)
-          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DSH Go $TAG" --notes "Windows installer and Android APK built from sincalanon/dsh-og."
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber assets/*
