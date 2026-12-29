@@ -90,6 +90,17 @@ jobs:
         run: sed -i 's#^TERMUX_REPO=.*#TERMUX_REPO="https://mirror.mwt.me/termux/main"#' runtime/build-runtime.sh
       - name: Build the arm64 runtime
         run: bash runtime/build-runtime.sh arm64-v8a
+      - name: Release signing key
+        env:
+          SIGNING_PASSWORD: ${{ secrets.DSHOG_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SIGNING_PASSWORD" ]; then echo "No DSHOG_SIGNING_PASSWORD secret; the APK is debug-signed."; exit 0; fi
+          umask 077
+          store="$RUNNER_TEMP/release.p12"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/android/release.p12.enc -out "$store" -pass env:SIGNING_PASSWORD
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=dsh-og\nkeyPassword=%s\n' "$store" "$SIGNING_PASSWORD" "$SIGNING_PASSWORD" > app/android/key.properties
+          echo "Signing with the dsh-og release key"
       - name: Build the arm64 APK
         env:
           ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
@@ -101,6 +112,9 @@ jobs:
           apk=$(find app/build/app/outputs -name '*arm64*release*.apk' -o -name '*release*.apk' | head -1)
           cp "$apk" "out/dsh-og-android-arm64-${{ needs.version.outputs.name }}.apk"
           ls -la out
+      - name: Remove the signing key
+        if: always()
+        run: rm -f app/android/key.properties "$RUNNER_TEMP/release.p12"
       - uses: actions/upload-artifact@v4
         with: { name: dsh-og-android, path: out/*.apk, retention-days: 30 }
 
