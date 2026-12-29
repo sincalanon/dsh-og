@@ -376,7 +376,7 @@ function createLuxuryPlaqueBedMaps({ serialNo, githubId, handle, daysTogether, s
 
   const botMicro = starLit
     ? `★ VERIFIED STARGAZER   ·   ${safeDays} DAYS TOGETHER   ·   DSH-GO`
-    : `☆ PREVIEW EDITION   ·   STAR CCCH1MNEYYY/DSH-GO TO CLAIM`;
+    : `☆ PREVIEW EDITION   ·   STAR sincalanon/dsh-og TO CLAIM`;
 
   c.textAlign = 'center';
   c.textBaseline = 'middle';

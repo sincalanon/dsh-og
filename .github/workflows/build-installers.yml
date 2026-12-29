@@ -1,0 +1,140 @@
+# Builds the installers for sincalanon/dsh-og on GitHub-hosted runners:
+#   - Android: arm64 APK (runtime/build-runtime.sh + tooling/build-apk.sh, no licensed companion pack)
+#   - Windows: x64 Inno Setup installer + portable zip (tooling/build-desktop.ps1)
+# and attaches them to the GitHub Release v<version>.
+name: Build installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version name without a leading v (empty = app/pubspec.yaml)
+        required: false
+        default: ''
+        type: string
+      upload_release:
+        description: Attach the installers to the GitHub Release
+        required: false
+        default: true
+        type: boolean
+  push:
+    tags: ['build-*']
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.47.7
+  NODE_VERSION: 24.22.3
+  GRADLE_VERSION: 9.3.1
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      name: ${{ steps.v.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: app/pubspec.yaml, sparse-checkout-cone-mode: false }
+      - id: v
+        env: { FROM_INPUT: '${{ inputs.version }}' }
+        run: |
+          name="${FROM_INPUT#v}"
+          [ -n "$name" ] || name=$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' app/pubspec.yaml)
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Version: $name"
+
+  android:
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      DSH_MAVEN_MIRRORS: 0
+      GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=1g -Dorg.gradle.daemon=false
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ env.NODE_VERSION }}' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: '${{ env.FLUTTER_VERSION }}', cache: true }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
+      - name: Host tools
+        run: sudo apt-get update && sudo apt-get install -y xz-utils gpgv python3 curl
+      - name: Use the official Gradle distribution
+        run: sed -i 's#mirrors.cloud.tencent.com/gradle#services.gradle.org/distributions#' app/android/gradle/wrapper/gradle-wrapper.properties
+      - name: Gradle wrapper
+        working-directory: app/android
+        run: test -f gradlew || gradle wrapper --gradle-version "$GRADLE_VERSION" --distribution-type all
+      - name: Flutter packages and local.properties
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
+      - name: Build the arm64 runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+      - name: Build the arm64 APK
+        run: bash tooling/build-apk.sh --no-companion --build-name "${{ needs.version.outputs.name }}"
+      - name: Collect
+        run: |
+          mkdir -p out
+          find app/build/app/outputs -name '*.apk' -print
+          apk=$(find app/build/app/outputs -name '*arm64*release*.apk' -o -name '*release*.apk' | head -1)
+          cp "$apk" "out/dsh-og-android-arm64-${{ needs.version.outputs.name }}.apk"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: dsh-og-android, path: out/*.apk, retention-days: 30 }
+
+  windows:
+    needs: version
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: '${{ env.FLUTTER_VERSION }}', cache: true }
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Flutter packages
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+      - name: Build the Windows installer
+        shell: pwsh
+        run: ./tooling/build-desktop.ps1 -BuildName "${{ needs.version.outputs.name }}" -Out dist
+      - shell: pwsh
+        run: Get-ChildItem dist -Recurse | Select-Object FullName, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dsh-og-windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+          retention-days: 30
+
+  release:
+    needs: [version, android, windows]
+    if: ${{ always() && (inputs.upload_release || github.event_name == 'push') && (needs.android.result == 'success' || needs.windows.result == 'success') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: assets, merge-multiple: true }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.name }}
+        run: |
+          ls -la assets
+          (cd assets && sha256sum * > SHA256SUMS)
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DSH Go $TAG" --notes "Windows installer and Android APK built from sincalanon/dsh-og."
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber assets/*

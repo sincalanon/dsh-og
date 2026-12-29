@@ -17,7 +17,7 @@ CHANNELS = {
 
 def github_assets():
     lines = subprocess.check_output([
-        "gh", "api", "--paginate", "repos/ccch1mneyyy/dsh-Go/releases?per_page=100",
+        "gh", "api", "--paginate", "repos/sincalanon/dsh-og/releases?per_page=100",
         "--jq", ".[] | select(.draft == false) | {tag_name, assets: [.assets[] | {name,size,digest}]}",
     ])
     return {(release["tag_name"], a["name"]): (a["size"], a["digest"])

@@ -9,7 +9,7 @@ permissions: {}
 
 jobs:
   dispatch:
-    if: github.repository == 'ccch1mneyyy/dsh-Go'
+    if: github.repository == 'sincalanon/dsh-og'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
