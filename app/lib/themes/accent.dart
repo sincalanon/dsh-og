@@ -126,24 +126,27 @@ class AppAccent {
   /// 默认:雾蓝。DeepSeek 色相,低彩度。
   static const mist = AppAccent(
     id: 'mist',
-    seed: Color(0xFF4B67B4),
-    pressed: Color(0xFF3D569D),
-    container: Color(0xFFDEE8FF),
-    onContainer: Color(0xFF213262),
-    bubble: Color(0xFFD9E4FD),
-    glow: Color(0xFFABC3FC),
-    seedDark: Color(0xFF97B1F0),
-    pressedDark: Color(0xFF859EDC),
-    onSeedDark: Color(0xFF121C34),
-    containerDark: Color(0xFF2E3C5F),
-    onContainerDark: Color(0xFFD8E1F6),
-    bubbleDark: Color(0xFF293144),
-    glowDark: Color(0xFF51679D),
+    // dsh-og: electric indigo (OKLCH hue 272, chroma 0.20) with a cyan glow and a
+    // magenta haze, matching the whale logo; contrast still ≥ 4.5 / ≥ 7.
+    seed: Color(0xFF4859DD),
+    pressed: Color(0xFF3B48C3),
+    container: Color(0xFFDBE7FF),
+    onContainer: Color(0xFF20287B),
+    bubble: Color(0xFFD6E2FF),
+    glow: Color(0xFF0FD1FF),
+    seedDark: Color(0xFF91AAFF),
+    pressedDark: Color(0xFF7F97FE),
+    onSeedDark: Color(0xFF111841),
+    containerDark: Color(0xFF2C3772),
+    onContainerDark: Color(0xFFD5E0FF),
+    bubbleDark: Color(0xFF272F4F),
+    glowDark: Color(0xFF0081B7),
     tintHue: NeutralTones.baseHue,
-    tintChroma: 1,
-    haze: Color(0xFFD5CBEB),
-    hazeDark: Color(0xFF514765),
+    tintChroma: 1.6,
+    haze: Color(0xFFF8A3E5),
+    hazeDark: Color(0xFF903081),
   );
+
 
   /// 黛青:墨蓝偏青(238°),比雾蓝沉一档(L 0.47),彩度收到 0.085。
   /// 中性色带一点湖青,光晕配长春花蓝。

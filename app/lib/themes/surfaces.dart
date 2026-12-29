@@ -227,8 +227,8 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
     return DshSurfaces(
       backdropTop: n.mistTop,
       backdropBottom: n.mistBottom,
-      glowPrimary: accent.glow.withValues(alpha: 0.42),
-      glowSecondary: accent.haze.withValues(alpha: 0.38),
+      glowPrimary: accent.glow.withValues(alpha: 0.62),
+      glowSecondary: accent.haze.withValues(alpha: 0.56),
       userBubble: accent.bubble,
       onUserBubble: n.ink,
       scrim: n.scrim.withValues(alpha: 0.32),
@@ -281,8 +281,8 @@ class DshSurfaces extends ThemeExtension<DshSurfaces> {
     return DshSurfaces(
       backdropTop: n.nightTop,
       backdropBottom: n.nightBottom,
-      glowPrimary: accent.glowDark.withValues(alpha: 0.28),
-      glowSecondary: accent.hazeDark.withValues(alpha: 0.24),
+      glowPrimary: accent.glowDark.withValues(alpha: 0.55),
+      glowSecondary: accent.hazeDark.withValues(alpha: 0.48),
       userBubble: accent.bubbleDark,
       onUserBubble: n.paper,
       scrim: black.withValues(alpha: 0.48),
