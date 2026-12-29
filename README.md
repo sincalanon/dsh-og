@@ -78,10 +78,21 @@ cd app; flutter pub get --enforce-lockfile; cd ..
 
 AI 回答和工具执行可能出错，也可能被网页或文件里的内容误导；Agent 的命令会动到真实文件。重要资料请先备份，需要拍板的操作请在「等你决定」里确认。软件按「现状」提供，无担保条款见 [LICENSE](LICENSE)。
 
+## 品牌标志
+
+<p align="center">
+  <img src="docs/assets/brand/logo-app-icon.webp" width="220" alt="圆形应用图标：微笑的渐变鲸鱼">&emsp;
+  <img src="docs/assets/brand/logo-fullbody.webp" width="220" alt="主标志：跃起的电路纹鲸鱼">
+</p>
+<p align="center">
+  <img src="docs/assets/brand/logo-banner.webp" width="520" alt="横幅标志：彩色流线鲸鱼侧影">
+</p>
+<p align="center"><sub>应用图标 · 主标志 · 横幅标志（原图见 <a href="docs/assets/brand">docs/assets/brand</a>）</sub></p>
+
 ## 授权与致谢
 
 - **代码许可**：主体采用 [AGPL-3.0](LICENSE)，`sdk/` 和 `examples/` 采用 **MIT**，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-- **标志**：本仓库使用的鲸鱼标志在 [docs/assets/brand](docs/assets/brand)。
+- **标志**：本仓库使用的鲸鱼标志在 [docs/assets/brand](docs/assets/brand)，见下方「品牌标志」。
 - **上游**：本项目复刻自 [ccch1mneyyy/dsh-Go](https://github.com/ccch1mneyyy/dsh-Go)，感谢原作者 [ccch1mneyyy](https://github.com/ccch1mneyyy)；另致谢 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)、[ds-harness-remote](https://github.com/liguobao/ds-harness-remote)。
 - 问题和建议请提到 [Issues](https://github.com/sincalanon/dsh-og/issues)。
 
