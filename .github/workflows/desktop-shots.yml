@@ -26,10 +26,14 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Chinese UI language
         shell: pwsh
+        continue-on-error: true
         run: |
-          Set-WinUserLanguageList -LanguageList zh-CN, en-US -Force
+          $l = New-WinUserLanguageList zh-CN
+          $l.Add('en-US')
+          Set-WinUserLanguageList $l -Force
+          Set-ItemProperty 'HKCU:\Control Panel\International\User Profile' -Name Languages -Type MultiString -Value @('zh-Hans-CN','en-US')
+          Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name PreferredUILanguages -Type MultiString -Value @('zh-CN')
           Set-Culture zh-CN
-          Set-WinUILanguageOverride -Language zh-CN
           Get-WinUserLanguageList | Format-Table LanguageTag
       - name: Walk the desktop app
         shell: pwsh
