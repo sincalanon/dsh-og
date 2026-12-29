@@ -89,15 +89,19 @@ Name: "autostart"; Description: "{cm:TaskAutoStart}"; GroupDescription: "{cm:Add
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; dsh-og: the shortcut icon as its own file, so an upgrade never keeps the cached old icon.
+Source: "..\..\app\windows\runner\resources\app_icon.ico"; DestDir: "{app}"; DestName: "dsh-og.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\DSH Go"; Filename: "{app}\dsh_go.exe"
-Name: "{autodesktop}\DSH Go"; Filename: "{app}\dsh_go.exe"; Tasks: desktopicon
+Name: "{autoprograms}\DSH Go"; Filename: "{app}\dsh_go.exe"; IconFilename: "{app}\dsh-og.ico"
+Name: "{autodesktop}\DSH Go"; Filename: "{app}\dsh_go.exe"; IconFilename: "{app}\dsh-og.ico"; Tasks: desktopicon
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DSHGo"; ValueData: """{app}\dsh_go.exe"" --minimized"; Tasks: autostart; Flags: uninsdeletevalue
 
 [Run]
+; Refresh the Windows icon cache so the new whale shows at once.
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden nowait skipifdoesntexist
 Filename: "{app}\dsh_go.exe"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\dsh_go.exe"; Flags: nowait skipifnotsilent; Check: WantsSilentRelaunch
 

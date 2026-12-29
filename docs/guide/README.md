@@ -1,6 +1,6 @@
 # dsh-go 使用说明 · User guide
 
-> dsh-go 6.6.6
+> dsh-go 6.6.7
 
 ## 中文
 
