@@ -646,7 +646,13 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 child: VoicePressTarget(
                   onStart: holdTarget && !fullscreen ? () => _startVoice(hold: true) : null,
                   onEnd: (interrupted) => voice?.releaseHold(interrupted: interrupted),
-                  child: TextField(
+                  child: DesktopTextContextMenu(
+                    enabled: isDesktop,
+                    controller: widget.controller,
+                    focusNode: widget.focusNode,
+                    readOnly: dictating || phase == VoicePhase.starting,
+                    onPaste: widget.onDesktopPaste,
+                    child: TextField(
                     groupId: widget.groupId,
                     controller: widget.controller,
                     focusNode: widget.focusNode,
@@ -658,6 +664,8 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                       null => null,
                     },
                     contextMenuBuilder: (context, editableTextState) {
+                      // Desktop: DesktopTextContextMenu answers the right click.
+                      if (isDesktop) return const SizedBox.shrink();
                       final onDesktopPaste = widget.onDesktopPaste;
                       if (isDesktop && onDesktopPaste != null && !dictating && phase != VoicePhase.starting) {
                         return buildDesktopPasteContextMenu(
@@ -695,7 +703,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                       disabledBorder: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(vertical: textPad),
                     ),
-                  ),
+                  )),
                 ),
               ),
             );

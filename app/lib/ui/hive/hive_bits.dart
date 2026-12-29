@@ -379,7 +379,12 @@ class _HiveInputState extends State<HiveInput> {
             canRequestFocus: false,
             skipTraversal: true,
             onKeyEvent: _hardwareKey,
-            child: TextField(
+            child: DesktopTextContextMenu(
+              enabled: isDesktop,
+              controller: _text,
+              focusNode: widget.focusNode,
+              onPaste: widget.onDesktopPaste,
+              child: TextField(
               controller: _text,
               focusNode: widget.focusNode,
               autofocus: widget.autofocus,
@@ -388,6 +393,8 @@ class _HiveInputState extends State<HiveInput> {
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
               contextMenuBuilder: (context, editableTextState) {
+                // Desktop: DesktopTextContextMenu answers the right click.
+                if (isDesktop) return const SizedBox.shrink();
                 final onDesktopPaste = widget.onDesktopPaste;
                 if (isDesktop && onDesktopPaste != null) {
                   return buildDesktopPasteContextMenu(
@@ -420,7 +427,7 @@ class _HiveInputState extends State<HiveInput> {
                         borderSide: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.6)),
                       ),
               ),
-            ),
+            )),
           ),
         ),
         SizedBox.square(
