@@ -23,8 +23,8 @@ const _mirrorFeed = '$_mirror/update.json';
 const _mirrorApk = '$_mirror/download/0.9.0/$_apk';
 
 void main() {
-  group('defaults', () {
-    final sources = buildUpdateSources();
+  group('with a self-hosted copy of the files', () {
+    final sources = buildUpdateSources(mirror: 'https://dl.chimneys.ai');
 
     test('dl.chimneys.ai and GitHub first; nothing on go.chimneys.ai', () {
       expect(sources.channel, isNull);
@@ -46,12 +46,11 @@ void main() {
       expect([for (final e in endpoints) e.url.host], isNot(contains('go.chimneys.ai')));
     });
 
-    test('the shipped configuration (no token in tests) is the same', () {
+    test('the shipped configuration (no token in tests) asks GitHub only', () {
       final shipped = defaultUpdateSources();
       expect(shipped.channel, isNull);
-      expect(shipped.feed.toString(), _dlFeed);
-      expect(shipped.metadataEndpoints().map((e) => e.id), sources.metadataEndpoints().map((e) => e.id));
-      expect(shipped.mirrors.map((m) => m.id), sources.mirrors.map((m) => m.id));
+      expect(shipped.feed, isNull);
+      expect(shipped.mirrors.map((m) => m.id), ['github', 'ghfast', 'gh-proxy']);
     });
 
     test('preference cannot move an accelerator ahead of official sources', () {

@@ -148,7 +148,8 @@ const publicMirrors = [
 ];
 
 const _unset = '\u0000';
-const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR', defaultValue: updateDownloadOrigin);
+// dsh-og: no copy of the release files by default; upstream's dl.chimneys.ai lists upstream's releases.
+const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR');
 const _feedDefine = String.fromEnvironment('DSH_UPDATE_FEED', defaultValue: _unset);
 const _mirrorsDefine = String.fromEnvironment('DSH_UPDATE_MIRRORS', defaultValue: _unset);
 const _channelDefine = String.fromEnvironment('DSH_UPDATE_CHANNEL');

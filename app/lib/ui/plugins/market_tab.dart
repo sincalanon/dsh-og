@@ -478,7 +478,8 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
 }
 
 /// The market repository's submission guide (GitHub), at the bottom.
-const marketSubmitUrl = 'https://github.com/ccch1mneyyy/dsh-go-market#提交插件';
+// dsh-og: submissions go to this project's issues.
+const marketSubmitUrl = 'https://github.com/sincalanon/dsh-og/issues';
 
 class _SubmitPlugin extends StatelessWidget {
   const _SubmitPlugin();

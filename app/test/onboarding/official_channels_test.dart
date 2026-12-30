@@ -25,10 +25,6 @@ import 'parallel_setup_support.dart';
 
 const _expectedLinks = [
   ('official-channel-github', 'https://github.com/sincalanon/dsh-og'),
-  ('official-channel-website', 'https://go.chimneys.ai'),
-  ('official-channel-bilibili', 'https://b23.tv/9WBns6Y'),
-  ('official-channel-x', 'https://x.com/cccch1mneyyyy'),
-  ('official-channel-author-github', 'https://github.com/ccch1mneyyy'),
 ];
 
 void main() {
@@ -301,10 +297,10 @@ void main() {
       );
 
       await pumpPage(tester);
-      await tester.tap(find.byKey(const ValueKey('official-channel-website')));
+      await tester.tap(find.byKey(const ValueKey('official-channel-github')));
       await tester.pumpAndSettle();
 
-      expect(copiedText, 'https://go.chimneys.ai');
+      expect(copiedText, 'https://github.com/sincalanon/dsh-og');
       expect(find.text('没能打开浏览器，网址已复制'), findsOneWidget);
     });
 
