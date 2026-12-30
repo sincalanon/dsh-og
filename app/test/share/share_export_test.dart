@@ -66,9 +66,9 @@ class _StripPainter extends CustomPainter {
 }
 
 /// The card's pictures, without the brand mark's logo (dsh-og draws it from a PNG).
-final _pictures = find.byWidgetPredicate(
-  (w) => w is RawImage,
-).filter((e) => find.ancestor(of: find.byWidget(e.widget), matching: find.byType(BrandMark)).evaluate().isEmpty);
+final _pictures = find.byElementPredicate(
+  (e) => e.widget is RawImage && e.findAncestorWidgetOfExactType<BrandMark>() == null,
+);
 
 void main() {
   for (final (height, ratio, blur) in [(4200.5, 2.0, false), (1500.0, 3.0, false), (1500.0, 3.0, true)]) {

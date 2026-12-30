@@ -17,9 +17,7 @@ import 'support.dart';
 // dsh-og draws the brand mark from a PNG; it isn't one of the card's pictures.
 List<RawImage> _pictures(WidgetTester tester) => tester
     .widgetList<RawImage>(
-      find.byType(RawImage).filter(
-        (e) => find.ancestor(of: find.byWidget(e.widget), matching: find.byType(BrandMark)).evaluate().isEmpty,
-      ),
+      find.byElementPredicate((e) => e.widget is RawImage && e.findAncestorWidgetOfExactType<BrandMark>() == null),
     )
     .toList();
 
