@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../desktop/dsh_presence.dart' show DshPresence, dshPresenceProvider;
 import '../../l10n/l10n.dart';
 import '../../state/models_state.dart';
 import '../../state/settings_state.dart';
@@ -588,6 +589,14 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
               icon: AppIcons.disconnected,
               title: l10n.viewModelDisconnected,
               message: l10n.viewModelConnectHint,
+              // dsh-og: DSH is on this computer but stopped: start it from here.
+              action: switch (ref.watch(dshPresenceProvider).value) {
+                DshPresence(installed: true, running: false) => FilledButton.tonal(
+                  onPressed: () => unawaited(ref.read(dshPresenceProvider.notifier).start().catchError((_) {})),
+                  child: Text(l10n.computerStartDsh),
+                ),
+                _ => null,
+              },
             );
     } else {
       final groups = [

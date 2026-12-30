@@ -286,12 +286,29 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
           autoStartDsh: ref.read(agentBackendChoiceProvider) == null,
           shouldStartDsh: () => ref.read(agentBackendChoiceProvider) == null,
         );
+        // dsh-og: a start that failed or timed out used to be dropped silently, leaving
+        // 「未连接引擎」 until the app restarted. Now every connect looks again and a failed
+        // start is retried a few times.
+        var dshAttempts = 0;
+        Timer? dshRetry;
         void maybeStartDsh({required bool onlyIfSkipped}) {
           if (ref.read(agentBackendChoiceProvider) == null &&
               link.status.isConnected &&
               !link.hasDsh &&
-              (!onlyIfSkipped || link.dshStartSkipped)) {
-            unawaited(link.useDsh().catchError((_) {}));
+              (!onlyIfSkipped || link.dshStartSkipped || link.dshInstalled)) {
+            unawaited(
+              link
+                  .useDsh()
+                  .then((_) {
+                    dshAttempts = 0;
+                  })
+                  .catchError((Object error) {
+                    if (dshAttempts >= 3) return;
+                    dshAttempts++;
+                    dshRetry?.cancel();
+                    dshRetry = Timer(Duration(seconds: 5 * dshAttempts), () => maybeStartDsh(onlyIfSkipped: false));
+                  }),
+            );
           }
         }
 
@@ -299,10 +316,15 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
           if (next == null) maybeStartDsh(onlyIfSkipped: false);
         });
         final dshStartSub = link.statuses.listen((status) {
-          if (status.isConnected) maybeStartDsh(onlyIfSkipped: true);
+          if (status.isConnected) maybeStartDsh(onlyIfSkipped: false);
+        });
+        // Started from elsewhere (the 「启动 DSH」 button, the engine page): pick it up.
+        ref.listen(dshPresenceProvider.select((s) => s.value?.running == true), (_, running) {
+          if (running) maybeStartDsh(onlyIfSkipped: false);
         });
         _observeRemoteLink(ref, link, host.kind);
         ref.onDispose(() {
+          dshRetry?.cancel();
           unawaited(dshStartSub.cancel());
           unawaited(link.close());
         });
