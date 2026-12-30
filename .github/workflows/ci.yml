@@ -539,7 +539,8 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Unit tests
         run: |
-          node --test --test-reporter=spec --test-reporter=junit \
+          # dsh-og: GitHub-hosted runners have 4 shared cores; timing-bound suites race when files run side by side.
+          node --test ${{ vars.CI_RUNNER && ' ' || '--test-concurrency=1' }} --test-reporter=spec --test-reporter=junit \
             --test-reporter-destination=stdout --test-reporter-destination="$RUNNER_TEMP/companion-engine.xml" \
             runtime/tests/*.test.mjs app/tool/engine_auth/*.test.mjs
           node_headers="$(node -p 'require("node:path").resolve(require("node:path").dirname(process.execPath), "../include/node")')"
