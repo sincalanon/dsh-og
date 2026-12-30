@@ -192,18 +192,6 @@ void main() {
       return (api, browser);
     }
 
-    testWidgets('shows profile and both wallets; top-up opens the Host\'s link', (tester) async {
-      final (api, browser) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
-      expect(find.text('雾蓝'), findsOneWidget);
-      expect(find.text('138****5678'), findsOneWidget);
-      expect(find.text('¥128.45'), findsOneWidget);
-      expect(find.text('¥10.00'), findsOneWidget);
-
-      await tester.tap(find.text('去充值'));
-      await _settle(tester);
-      expect(browser.opened.single.toString(), links.topUpUrl);
-      expect(api.calls.where((c) => c == 'getBalance'), hasLength(1));
-    });
 
     testWidgets('sign-out asks first, then lands on the sign-in panel', (tester) async {
       final (api, _) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
@@ -252,14 +240,6 @@ void main() {
       expect(find.textContaining('退出会立即中断正在使用账号模型的任务'), findsOneWidget);
     });
 
-    testWidgets('a wallet failure keeps the page usable', (tester) async {
-      await pumpPage(
-        tester,
-        FakeAccountApi(initial: signedInView())..balanceError = const AccountQueryFailed('balance'),
-      );
-      expect(find.text('余额暂时读不到'), findsOneWidget);
-      expect(find.text('雾蓝'), findsOneWidget);
-    });
 
     testWidgets('signed out: signs in from the page', (tester) async {
       final (api, browser) = await pumpPage(tester, FakeAccountApi());
@@ -271,7 +251,6 @@ void main() {
       expect(browser.opened, hasLength(1));
       api.emit(signedInView(attempt: attempt(SignInPhase.succeeded)));
       await _settle(tester);
-      expect(find.text('¥128.45'), findsOneWidget);
       expect(find.text('已登录 DeepSeek 账号'), findsOneWidget);
     });
   });

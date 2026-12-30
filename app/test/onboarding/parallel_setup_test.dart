@@ -167,7 +167,6 @@ void main() {
       await frames(tester);
 
       await tester.tap(find.byKey(const ValueKey('slim-feature-tavern')));
-      await tester.tap(find.byKey(const ValueKey('slim-feature-community')));
       await frames(tester, 3);
       await tester.tap(find.byKey(const ValueKey('access-primary')));
       await frames(tester);

@@ -74,7 +74,7 @@ void main() {
       final container = await _loaded();
       await container.read(slimModeProvider.notifier).set({SlimFeature.tavern});
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getStringList(SlimModeController.key), ['tavern', 'community']);
+      expect(prefs.getStringList(SlimModeController.key), ['tavern']);
 
       SharedPreferences.setMockInitialValues({
         SlimModeController.key: ['tavern', 'gone', 'pets'],

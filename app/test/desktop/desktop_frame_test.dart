@@ -16,7 +16,6 @@ import 'package:dsh_app/ui/hive/hive_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
-import 'package:dsh_app/ui/shell/usage_upgrade_notice.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_app/usage/usage_net.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
@@ -379,9 +378,7 @@ void main() {
           supportedLocales: AppLocale.supported,
           localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
           builder: (context, child) => MirroredSideInsets(child: child!),
-          home: UsageUpgradeNotice(
-            child: HomeShell(chatBuilder: (openDrawer) => ChatScreen(onOpenDrawer: openDrawer, backdrop: false)),
-          ),
+          home: HomeShell(chatBuilder: (openDrawer) => ChatScreen(onOpenDrawer: openDrawer, backdrop: false)),
         ),
       ),
     );

@@ -20,7 +20,6 @@ import 'package:dsh_app/ui/chat/turn_summary.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart' show AttachButton;
 import 'package:dsh_app/ui/chat/widgets/change_card.dart';
 import 'package:dsh_app/ui/chat/widgets/command_row.dart';
-import 'package:dsh_app/ui/chat/widgets/context_ring.dart';
 import 'package:dsh_app/ui/chat/widgets/tool_row.dart';
 import 'package:dsh_app/ui/chat/widgets/turn_process.dart';
 import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
@@ -393,29 +392,7 @@ void main() {
       expect(harness.controllers['fresh']!.commandLines, ['/compact']);
     });
 
-    testWidgets('the ring on ＋ shows the context; its panel opens the usage sheet with the balance', (tester) async {
-      final harness = _changesHarness();
-      await pumpChat(tester, harness);
-      expect(tester.widget<ContextRing>(find.byType(ContextRing)).fraction, closeTo(0.06, 0.01));
-      expect(find.text('6%'), findsNothing);
-      await _openUsageSheet(tester);
-      expect(find.text('用量'), findsOneWidget);
-      expect(find.text('6%'), findsOneWidget);
-      expect(find.text('71K'), findsOneWidget); // input incl. cache
-      expect(find.text('74%'), findsOneWidget); // cache hit rate
-      expect(find.text('¥110.00'), findsOneWidget);
-      expect(harness.balanceRequests, [testKey], reason: 'throttled');
-    });
 
-    testWidgets('low balance banner: top-up link and dismiss', (tester) async {
-      final harness = _changesHarness(balance: lowBalance);
-      await pumpChat(tester, harness);
-      expect(find.textContaining('余额仅剩 ¥3.20'), findsOneWidget);
-      expect(find.text('去充值'), findsOneWidget);
-      await tester.tap(find.byTooltip('关闭').last);
-      await pumpFrames(tester, 4);
-      expect(find.textContaining('余额仅剩 ¥3.20'), findsNothing);
-    });
 
     testWidgets('empty catalog asks for an API key', (tester) async {
       final harness = ChatHarness(

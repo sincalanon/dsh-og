@@ -249,17 +249,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('all 5 official and author channel links open expected URLs and continue fires callback', (tester) async {
+    testWidgets('the official repository link open expected URLs and continue fires callback', (tester) async {
       var continued = 0;
       await pumpPage(tester, onContinue: () => continued++);
 
       expect(find.text('认准官方下载渠道'), findsOneWidget);
       expect(find.textContaining('盗版网站'), findsOneWidget);
       expect(find.text('github.com/sincalanon/dsh-og'), findsOneWidget);
-      expect(find.text('go.chimneys.ai'), findsOneWidget);
-      expect(find.text('ccchimneyyy'), findsOneWidget);
-      expect(find.text('@cccch1mneyyyy'), findsOneWidget);
-      expect(find.text('@ccch1mneyyy'), findsOneWidget);
+      expect(find.text('go.chimneys.ai'), findsNothing);
 
       for (final (key, url) in _expectedLinks) {
         final finder = find.byKey(ValueKey(key));

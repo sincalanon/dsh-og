@@ -132,6 +132,9 @@ class ProcessLaunchGuardTest {
         "app/lib/desktop/native/files_channel.dart",
         "app/lib/desktop/window.dart",
         "app/lib/update/macos_installer.dart",
+        // dsh-og: 本地引擎 (desktop only): finds, starts and stops llama.cpp / Magnitude / Strata.
+        "app/lib/local_engines/engine_process.dart",
+        "app/lib/local_engines/hardware_probe.dart",
     )
 
     private fun nativeCalls(source: String, language: String): List<Token> {
