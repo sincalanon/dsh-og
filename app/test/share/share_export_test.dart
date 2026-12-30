@@ -10,6 +10,7 @@ import 'package:dsh_app/ui/share/share_card.dart';
 import 'package:dsh_app/ui/share/share_content.dart';
 import 'package:dsh_app/ui/share/share_export.dart';
 import 'package:flutter/foundation.dart';
+import 'package:dsh_app/ui/shell/brand_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +64,11 @@ class _StripPainter extends CustomPainter {
   @override
   bool shouldRepaint(_StripPainter oldDelegate) => false;
 }
+
+/// The card's pictures, without the brand mark's logo (dsh-og draws it from a PNG).
+final _pictures = find.byWidgetPredicate(
+  (w) => w is RawImage,
+).filter((e) => find.ancestor(of: find.byWidget(e.widget), matching: find.byType(BrandMark)).evaluate().isEmpty);
 
 void main() {
   for (final (height, ratio, blur) in [(4200.5, 2.0, false), (1500.0, 3.0, false), (1500.0, 3.0, true)]) {
@@ -205,13 +211,13 @@ void main() {
     final capture = captureShareCard(key).then((value) => png = value);
     await _drainUntil(tester, () => false);
     expect(png, isNull, reason: 'the picture has not come yet');
-    expect(find.byType(RawImage), findsNothing);
+    expect(_pictures, findsNothing);
 
     gate.complete();
     await _drainUntil(tester, () => png != null);
     await capture;
     expect(png, isNotNull);
-    expect(find.byType(RawImage), findsOneWidget, reason: 'drawn before the capture');
+    expect(_pictures, findsOneWidget, reason: 'drawn before the capture');
   });
 
   testWidgets('a picture that never comes does not hold the export', (tester) async {

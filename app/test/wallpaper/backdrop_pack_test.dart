@@ -139,9 +139,14 @@ void main() {
     final corners = shots[ThemeGlowLayout.corners]!;
     // The secondary glow leaves the bottom left for the top; the primary one the top right.
     expect(shots[ThemeGlowLayout.top]!.at(0, 599), isNot(corners.at(0, 599)));
-    expect(shots[ThemeGlowLayout.top]!.at(399, 0), corners.at(399, 0));
+    // dsh-og's stronger glows reach a pixel or two further, so "unchanged" is within 2/255.
+    Matcher near(Color c) => predicate<Color>(
+      (x) => (x.r - c.r).abs() * 255 <= 2 && (x.g - c.g).abs() * 255 <= 2 && (x.b - c.b).abs() * 255 <= 2,
+      'within 2/255 of $c',
+    );
+    expect(shots[ThemeGlowLayout.top]!.at(399, 0), near(corners.at(399, 0)));
     expect(shots[ThemeGlowLayout.bottom]!.at(399, 0), isNot(corners.at(399, 0)));
-    expect(shots[ThemeGlowLayout.bottom]!.at(0, 599), corners.at(0, 599));
+    expect(shots[ThemeGlowLayout.bottom]!.at(0, 599), near(corners.at(0, 599)));
     expect(shots[ThemeGlowLayout.center]!.at(399, 0), isNot(corners.at(399, 0)));
     expect(shots[ThemeGlowLayout.center]!.at(0, 599), isNot(corners.at(0, 599)));
   });

@@ -7,13 +7,21 @@ import 'package:dsh_app/ui/share/share_content.dart';
 import 'package:dsh_app/ui/share/share_gallery.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:dsh_app/ui/shell/brand_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-List<RawImage> _pictures(WidgetTester tester) => tester.widgetList<RawImage>(find.byType(RawImage)).toList();
+// dsh-og draws the brand mark from a PNG; it isn't one of the card's pictures.
+List<RawImage> _pictures(WidgetTester tester) => tester
+    .widgetList<RawImage>(
+      find.byType(RawImage).filter(
+        (e) => find.ancestor(of: find.byWidget(e.widget), matching: find.byType(BrandMark)).evaluate().isEmpty,
+      ),
+    )
+    .toList();
 
 // Hold a replacement decode until the pending-state assertion has observed it.
 class _GatedImage extends ImageProvider<_GatedImage> {

@@ -1,8 +1,9 @@
 import subprocess, sys, json
+# Test data only: these strings are QR inputs checked against libqrencode output.
 cases = [
   ('hello', 'L'),
-  ('https://github.com/sincalanon/dsh-og', 'M'),
-  ('https://github.com/sincalanon/dsh-og', 'H'),
+  ('https://github.com/ccch1mneyyy/dsh-go', 'M'),
+  ('https://github.com/ccch1mneyyy/dsh-go', 'H'),
   ('https://qm.qq.com/q/dshgo?from=app', 'Q'),
   ('把 DSH 装进口袋：dsh-go 社区交流群', 'M'),
   ('https://www.npmjs.com/package/@deepseek-ai/dsh-plugin-example-with-a-longer-name?activeTab=readme', 'M'),

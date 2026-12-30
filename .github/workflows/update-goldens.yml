@@ -1,0 +1,109 @@
+# dsh-og: redraw the golden images on the same Linux runner, fonts and Flutter as CI
+# (after a theme or icon change), then commit them to the branch it ran on.
+name: Update goldens
+
+on:
+  workflow_dispatch:
+    inputs:
+      files:
+        description: Test files to redraw (space-separated); empty = every file with a golden
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.47.7
+  NODE_VERSION: 24.22.3
+  TZ: Asia/Shanghai
+
+jobs:
+  draw:
+    name: Draw ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    env:
+      DSH_TEST_FONT_DIR: /usr/share/fonts/opentype/noto
+      NOTO_CJK_VERSION: 1:20230817+repack1-3
+      NOTO_EMOJI_VERSION: v2.051
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Restore the fonts the goldens are drawn with
+        id: fonts
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/test-fonts
+          key: test-fonts-${{ env.NOTO_CJK_VERSION }}-${{ env.NOTO_EMOJI_VERSION }}
+      - name: Download the fonts
+        if: steps.fonts.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          sudo apt-get update -q
+          apt-get download fonts-noto-cjk="$NOTO_CJK_VERSION" fonts-noto-cjk-extra="$NOTO_CJK_VERSION"
+          for deb in fonts-noto-cjk*.deb; do dpkg-deb -x "$deb" unpacked; done
+          mkdir -p ~/test-fonts
+          cp unpacked/usr/share/fonts/opentype/noto/NotoSansCJK-{Regular,Bold,Light}.ttc ~/test-fonts/
+          curl -fsSL --retry 3 -o ~/test-fonts/NotoColorEmoji.ttf "https://raw.githubusercontent.com/googlefonts/noto-emoji/$NOTO_EMOJI_VERSION/fonts/NotoColorEmoji.ttf"
+          echo "72a635cb3d2f3524c51620cdde406b217204e8a6a06c6a096ff8ed4b5fd6e27b  $HOME/test-fonts/NotoColorEmoji.ttf" | sha256sum -c -
+      - name: Install the fonts
+        run: |
+          sudo install -Dm644 -t "$DSH_TEST_FONT_DIR" ~/test-fonts/NotoSansCJK-*.ttc
+          sudo install -Dm644 ~/test-fonts/NotoColorEmoji.ttf /usr/share/fonts/noto/NotoColorEmoji.ttf
+      - run: flutter pub get --enforce-lockfile
+      - name: Redraw this shard's goldens
+        env:
+          FILES: ${{ inputs.files }}
+        run: |
+          if [ -n "$FILES" ]; then
+            list=$(for f in $FILES; do echo "$f"; done | sort | awk 'NR % 12 == ${{ matrix.shard }}')
+          else
+            list=$(grep -rlE 'matchesGoldenFile|expectGolden|screenMatchesGolden' test --include='*_test.dart' | sort | awk 'NR % 12 == ${{ matrix.shard }}')
+          fi
+          echo "$list"
+          [ -n "$list" ] || exit 0
+          flutter test --no-pub --concurrency=4 --update-goldens --reporter github $list || echo "::warning::some tests in this shard fail for reasons other than pictures"
+      - name: Collect the redrawn pictures
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          git -C .. status --porcelain -- 'app/test' | awk '{print $2}' | grep -E '\.png$' | grep -v '/failures/' > "$RUNNER_TEMP/changed.txt" || true
+          git -C .. ls-files --others --exclude-standard -- 'app/test' | grep -E '/goldens/.*\.png$' >> "$RUNNER_TEMP/changed.txt" || true
+          wc -l < "$RUNNER_TEMP/changed.txt"
+          cd .. && tar -czf "$RUNNER_TEMP/out/goldens-${{ matrix.shard }}.tgz" -T "$RUNNER_TEMP/changed.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens-${{ matrix.shard }}
+          path: ${{ runner.temp }}/out/
+
+  commit:
+    needs: draw
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/in
+      - name: Commit the redrawn goldens
+        run: |
+          for t in "$RUNNER_TEMP"/in/*/*.tgz; do tar -xzf "$t"; done
+          git add -A app/test
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Redraw goldens (update-goldens.yml)"
+          git push

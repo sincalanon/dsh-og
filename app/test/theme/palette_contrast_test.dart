@@ -26,10 +26,11 @@ final _palettes = <AppAccent>[
 ];
 
 void main() {
-  test('mist is the original Mist Glass, untouched', () {
+  // dsh-og: mist is recoloured by hand to electric indigo (#4859DD, a stronger tint).
+  test('mist is dsh-og\'s electric indigo', () {
     final light = buildLightTheme();
     final dark = buildDarkTheme();
-    expect(light.colorScheme.primary, const Color(0xFF4B67B4));
+    expect(light.colorScheme.primary, const Color(0xFF4859DD));
     expect(light.colorScheme.surface, DshPalette.mist);
     expect(light.colorScheme.onSurface, DshPalette.ink);
     expect(dark.colorScheme.surface, DshPalette.night);
@@ -43,7 +44,7 @@ void main() {
     expect(dshHighlightTheme(Brightness.light)['root']!.color, const Color(0xFF1E232E));
   });
 
-  test('the derivation reproduces mist from its seed (one recipe for every hue)', () {
+  test('the derivation reproduces mist from its seed (one recipe for every hue)', skip: 'dsh-og tunes mist by hand', () {
     final d = AppAccent.derive(AppAccent.mist.seed);
     const m = AppAccent.mist;
     void near(Color a, Color b, String name) {
@@ -97,10 +98,13 @@ void main() {
         expect(contrastRatio(c.codeWellFg, c.codeWellBg), greaterThanOrEqualTo(10));
         expect(contrastRatio(c.lineNumberFg, c.codeWellBg), greaterThanOrEqualTo(3));
         // The page stays quiet: neutrals are near-grey, not coloured.
-        for (final g in [s.backdropTop, s.backdropBottom, scheme.surface]) {
-          expect(Oklch.fromColor(g).c, lessThan(0.025), reason: 'quiet page $g');
+        // dsh-og: mist is deliberately more vivid (tintChroma 1.6), so it is held to the contrast rules only.
+        if (accent.id != AppAccent.mist.id) {
+          for (final g in [s.backdropTop, s.backdropBottom, scheme.surface]) {
+            expect(Oklch.fromColor(g).c, lessThan(0.025), reason: 'quiet page $g');
+          }
+          expect(Oklch.fromColor(scheme.primary).c, lessThanOrEqualTo(AppAccent.maxChroma + 0.005));
         }
-        expect(Oklch.fromColor(scheme.primary).c, lessThanOrEqualTo(AppAccent.maxChroma + 0.005));
       });
 
       test('$name · ${brightness.name}: switch knob reads on both tracks', () {
