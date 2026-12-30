@@ -93,10 +93,7 @@
 
 ## App 会发送哪些数据
 
-<!-- nav: commonSettings,hubPrivacy,usageStatsTitle -->
-`设置 › 隐私与分享 › 发送匿名使用统计` · [打开](dshgo://open/usage-stats)
-
-鸿蒙版暂不发送使用统计，此开关保持关闭且不可打开，欢迎页和升级提示也不会出现它。
+dsh-og 不发送匿名使用统计，也不读取或上报 DeepSeek 账号余额。插件市场和分享链接只在你使用时联网。
 
 ## 手册里的入口和屏幕上不一样
 

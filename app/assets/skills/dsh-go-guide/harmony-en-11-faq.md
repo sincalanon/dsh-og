@@ -93,10 +93,7 @@ Ensure the plugin is enabled and restart the engine if prompted. Native UI requi
 
 ## What the app sends
 
-<!-- nav: commonSettings,hubPrivacy,usageStatsTitle -->
-`Settings › Privacy and sharing › Send anonymous usage stats` · [Open](dshgo://open/usage-stats)
-
-Usage statistics aren't sent on HarmonyOS for now. The switch stays off and locked, and neither the welcome screen nor upgrade notices offer it.
+dsh-og sends no anonymous usage stats and doesn't read or report your DeepSeek balance. The plugin market and share links go online only when you use them.
 
 ## The guide doesn't match what I see
 

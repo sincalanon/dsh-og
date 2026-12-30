@@ -348,7 +348,7 @@ void main() {
     expect(find.byType(DesktopSidebar), findsOneWidget);
   });
 
-  testWidgets('first run frames inside a centered glass card and defers UsageUpgradeNotice until done', (tester) async {
+  testWidgets('first run frames inside a centered glass card, then the main frame without a usage notice', (tester) async {
     final wasActive = UsageBuild.active;
     UsageBuild.active = true;
     addTearDown(() => UsageBuild.active = wasActive);
@@ -398,7 +398,7 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     expect(container.read(usageStatsProvider).noticed, isFalse);
 
-    // Finish first run: the compact frosted usage notice appears on the main desktop frame.
+    // Finish first run.
     await tester.tap(find.text('下一步'));
     await _settle(tester);
     await tester.tap(find.text('下一步'));
@@ -411,16 +411,8 @@ void main() {
 
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 400));
-    final notice = find.byKey(const ValueKey('usage-upgrade-notice'));
-    expect(notice, findsOneWidget);
-    final noticeGlass = find.descendant(of: notice, matching: find.byType(GlassSurface));
-    expect(noticeGlass, findsOneWidget);
-    expect(tester.getRect(noticeGlass).width, lessThanOrEqualTo(480));
-
-    await tester.tap(find.byKey(const ValueKey('usage-upgrade-off')));
-    await _settle(tester);
+    // dsh-og: no usage-stats notice after first run.
     expect(find.byKey(const ValueKey('usage-upgrade-notice')), findsNothing);
-    expect(container.read(usageStatsProvider).enabled, isFalse);
     expect(tester.takeException(), isNull);
   });
 
