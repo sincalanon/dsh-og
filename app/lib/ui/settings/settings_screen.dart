@@ -56,6 +56,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../update/update_tiles.dart' show UpdateBadge;
 import 'about_page.dart';
+import '../local_engines/local_engines_page.dart' show LocalEnginesPage;
 import 'appearance/appearance_page.dart';
 import 'background_guide_page.dart';
 import 'chat_text_size_tile.dart';
@@ -405,6 +406,16 @@ class SettingsScreen extends ConsumerWidget {
                 spot: Spots.askAi,
                 value: Text(l10n.askAiTooltip),
                 onTap: () => unawaited(askAi(context, AskAiTopic.overview)),
+              ),
+            // dsh-og: where 社区 was, the local inference engines (desktop only).
+            if (isDesktop)
+              SettingsTile(
+                key: const ValueKey('settings-local-engines'),
+                icon: AppIcons.engine,
+                tint: SettingsHues.help,
+                spot: Spots.localEngines,
+                value: const Text('llama.cpp · Magnitude · Strata'),
+                onTap: () => _push(context, const LocalEnginesPage()),
               ),
             SettingsTile(
               icon: AppIcons.diagnostics,

@@ -52,8 +52,7 @@ class AboutPage extends ConsumerWidget {
               link: true,
               child: SettingsTile(
                 key: const ValueKey('about-project-github'),
-                icon: AppIcons.openExternal,
-                title: l10n.hubAboutGithub,
+                spot: Spots.projectHome,
                 subtitle: dshOgRepoHost,
                 trailing: Icon(AppIcons.openExternal, size: 18, color: colors.textTertiary),
                 onTap: () => unawaited(_openRepo(context)),

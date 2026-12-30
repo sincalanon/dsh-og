@@ -17,6 +17,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart' show agentBackendsConnectionProvider;
 import '../../state/model_channels_state.dart';
@@ -26,6 +27,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'channels/channel_agent_view.dart';
 import 'channels/channel_overview.dart';
+import '../local_engines/local_engines_page.dart' show LocalEnginesSection;
 
 class ModelChannelsPage extends ConsumerStatefulWidget {
   const ModelChannelsPage({super.key, this.backendId});
@@ -59,6 +61,8 @@ class _ModelChannelsPageState extends ConsumerState<ModelChannelsPage> {
             : l10n.channelAgentSubtitle,
       ),
       children: [
+        // dsh-og: local engines on this computer, ahead of the channels.
+        if (isDesktop && _backend == null) const LocalEnginesSection(),
         switch (async) {
           AsyncValue(value: final all?) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

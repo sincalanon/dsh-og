@@ -735,6 +735,15 @@ abstract final class Spots {
     condition: SpotCondition.nativeUi,
   );
 
+  // dsh-og: the local inference engines (desktop builds show the row).
+  static final localEngines = SettingSpot(
+    'local-engines',
+    page: SettingsPageId.hub,
+    group: _help,
+    title: (_) => '本地引擎',
+    keywords: (_) => 'llama.cpp,Magnitude,Strata,本地模型,本地推理,离线,GGUF,local engine',
+  );
+
   // The agents the Host can run (AgentsPage); a row of the hub, not an
   // indexed page: its rows are whatever the Host has.
   static final agents = SettingSpot(
@@ -1358,6 +1367,13 @@ abstract final class Spots {
     title: (l) => l.updateAutoCheck,
     keywords: (l) => l.searchKwUpdateAuto,
   );
+  // dsh-og: the project's one page.
+  static final projectHome = SettingSpot(
+    'project-home',
+    page: SettingsPageId.about,
+    title: (l) => l.hubAboutGithub,
+    keywords: (_) => 'GitHub,dsh-og,项目主页,源码,repository',
+  );
   static final licenses = SettingSpot(
     'licenses',
     page: SettingsPageId.about,
@@ -1371,6 +1387,7 @@ final _rows = <SettingSpot>[
   Spots.foldTurns,
   Spots.language,
   Spots.askAi,
+  Spots.localEngines,
   Spots.agents,
   Spots.addProvider,
   Spots.permissionCurrent,
@@ -1457,5 +1474,6 @@ final _rows = <SettingSpot>[
   Spots.version,
   Spots.updateCheck,
   Spots.updateAuto,
+  Spots.projectHome,
   Spots.licenses,
 ];
