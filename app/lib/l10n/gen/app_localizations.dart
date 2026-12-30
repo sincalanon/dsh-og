@@ -11008,7 +11008,7 @@ abstract class L10n {
   /// No description provided for @catalogCommunitySharingSection.
   ///
   /// In zh, this message translates to:
-  /// **'社区与分享'**
+  /// **'机器人与分享'**
   String get catalogCommunitySharingSection;
 
   /// No description provided for @catalogForum.

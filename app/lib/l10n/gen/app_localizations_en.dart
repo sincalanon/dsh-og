@@ -6228,7 +6228,7 @@ class L10nEn extends L10n {
   String get catalogVoiceInputSummary => 'Microphone in the composer';
 
   @override
-  String get catalogCommunitySharingSection => 'Community and sharing';
+  String get catalogCommunitySharingSection => 'Bots and sharing';
 
   @override
   String get catalogForum => 'Forum';

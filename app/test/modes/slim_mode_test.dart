@@ -72,7 +72,7 @@ void main() {
 
     test('kept across launches, in the order it lists them; an unknown name is let go', () async {
       final container = await _loaded();
-      await container.read(slimModeProvider.notifier).set({SlimFeature.community, SlimFeature.tavern});
+      await container.read(slimModeProvider.notifier).set({SlimFeature.tavern});
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList(SlimModeController.key), ['tavern', 'community']);
 

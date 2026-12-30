@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/subscriptions_state.dart';
 import 'package:dsh_app/state/usage_state.dart';
-import 'package:dsh_app/ui/chat/balance_widgets.dart';
 import 'package:dsh_app/ui/chat/usage_sheet.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -46,7 +45,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(BalanceCard), findsNothing);
     expect(find.text('Codex · 订阅额度'), findsOneWidget);
     expect(find.text('5 小时'), findsOneWidget);
     expect(find.text('7 天'), findsOneWidget);
@@ -79,7 +77,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(BalanceCard), findsNothing);
     expect(find.textContaining('订阅额度'), findsNothing);
     expect(profileReads, 0);
     expect(quotaReads, 0);
@@ -106,7 +103,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(BalanceCard), findsOneWidget);
     expect(find.text('Codex · 订阅额度'), findsNothing);
     expect(requests, 0);
   });

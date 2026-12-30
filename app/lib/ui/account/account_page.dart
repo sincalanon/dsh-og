@@ -7,7 +7,6 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/account_state.dart';
 import '../../state/settings_state.dart';
-import '../chat/balance_widgets.dart' show BalanceSettingsLine;
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/overview_card.dart';
@@ -65,12 +64,6 @@ class _AccountPageState extends ConsumerState<AccountPage> {
   void _refresh() {
     ref.invalidate(accountBalanceProvider);
     unawaited(ref.read(accountProvider.notifier).refreshProfile());
-  }
-
-  Future<void> _openPlatform(String? url) async {
-    if (url == null) return;
-    _awaitingReturn = true;
-    await openAccountLink(context, ref, url);
   }
 
   Future<void> _signIn() async {
@@ -133,8 +126,6 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             child: switch (state.phase) {
               AccountPhase.signedIn => _SignedInView(
                 state: state,
-                onTopUp: () => _openPlatform(state.links?.topUpUrl),
-                onUsage: () => _openPlatform(state.links?.usageUrl),
                 onSignOut: _confirmSignOut,
               ),
               AccountPhase.signingIn => _SigningInView(state: state),
@@ -150,11 +141,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 // ── Signed in ────────────────────────────────────────────────────────────────
 
 class _SignedInView extends ConsumerWidget {
-  const _SignedInView({required this.state, required this.onTopUp, required this.onUsage, required this.onSignOut});
+  const _SignedInView({required this.state, required this.onSignOut});
 
   final AccountState state;
-  final VoidCallback onTopUp;
-  final VoidCallback onUsage;
   final VoidCallback onSignOut;
 
   @override
@@ -162,7 +151,6 @@ class _SignedInView extends ConsumerWidget {
     final l10n = context.l10n;
     final colors = DshColors.of(context);
     final profile = state.profile;
-    final balance = ref.watch(accountBalanceProvider);
 
     final name = profile?.displayName ?? (state.profileFailed ? l10n.engineAccountDeepSeek : ' ');
     final contact = profile?.contact;
@@ -178,40 +166,6 @@ class _SignedInView extends ConsumerWidget {
                 : (contact != null && contact != name ? contact : l10n.commonSignedIn),
           ),
         ),
-        SettingsSection(
-          title: l10n.engineAccountBalance,
-          footer: Text(state.connected ? l10n.engineAccountBalanceHint : l10n.engineAccountBalanceEngineOff),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 14, SettingsMetrics.inset, 4),
-              child: balance.when(
-                data: (b) => _Wallets(balance: b),
-                loading: () => const _Wallets(balance: null),
-                error: (_, _) => _WalletsUnavailable(onRetry: () => ref.invalidate(accountBalanceProvider)),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 12, SettingsMetrics.inset, 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: state.links == null ? null : onTopUp,
-                      child: Text(l10n.engineAccountTopUp),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: state.links == null ? null : onUsage,
-                      child: Text(l10n.engineAccountUsageDetails),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
         const ApiKeySection(),
         Center(
           child: TextButton.icon(
@@ -221,87 +175,6 @@ class _SignedInView extends ConsumerWidget {
             label: Text(l10n.commonSignOut),
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// Recharge and bonus balances side by side; [balance] null while unknown.
-class _Wallets extends StatelessWidget {
-  const _Wallets({required this.balance});
-
-  final AccountBalance? balance;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final b = balance;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _WalletStat(label: l10n.engineAccountToppedUpBalance, lines: b == null ? null : _lines(b.recharge)),
-        ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _WalletStat(label: l10n.engineAccountGrantedBalance, lines: b == null ? null : _lines(b.bonus)),
-        ),
-      ],
-    );
-  }
-
-  /// One line per currency; an empty list reads as zero in CNY.
-  static List<String> _lines(List<AccountWallet> wallets) {
-    final currencies = {for (final w in wallets) w.currency}.toList();
-    if (currencies.isEmpty) return const ['¥0.00'];
-    return [for (final c in currencies) '${currencySymbol(c)}${formatWalletAmount(sumWallets(wallets, c) ?? '0')}'];
-  }
-}
-
-class _WalletStat extends StatelessWidget {
-  const _WalletStat({required this.label, required this.lines});
-
-  final String label;
-  final List<String>? lines;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final colors = DshColors.of(context);
-    final amountStyle = AppType.tabular(AppType.display(size: 26, color: scheme.onSurface)).copyWith(height: 1.25);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
-        const SizedBox(height: 4),
-        if (lines case final lines?)
-          for (final line in lines) Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: amountStyle)
-        else
-          Text('—', style: amountStyle.copyWith(color: colors.textTertiary)),
-      ],
-    );
-  }
-}
-
-class _WalletsUnavailable extends StatelessWidget {
-  const _WalletsUnavailable({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            l10n.engineAccountBalanceUnavailable,
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-        ),
-        TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
       ],
     );
   }
@@ -419,8 +292,7 @@ class ApiKeySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasKey = ref.watch(settingsProvider.select((s) => s.hasApiKey));
-    return SettingsSection(title: 'API Key', children: [const ApiKeyTile(), if (hasKey) const BalanceSettingsLine()]);
+    return SettingsSection(title: 'API Key', children: [const ApiKeyTile()]);
   }
 }
 

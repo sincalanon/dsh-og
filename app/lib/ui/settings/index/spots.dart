@@ -49,10 +49,7 @@ enum SpotCondition {
   workshopBuilt,
 
   /// Only while 精简模式 hasn't put the pet away.
-  petsShown,
-
-  /// Only while 精简模式 hasn't put 社区 away.
-  communityShown;
+  petsShown;
 
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
@@ -62,7 +59,7 @@ enum SpotCondition {
     openChat => l10n.searchNeedsChat,
     animationsOn => l10n.searchNeedsAnimations,
     workshopBuilt => l10n.searchNeedsWorkshop,
-    petsShown || communityShown => l10n.searchNeedsSlimShown,
+    petsShown => l10n.searchNeedsSlimShown,
   };
 }
 
@@ -737,14 +734,6 @@ abstract final class Spots {
     keywords: (l) => l.searchKwHelp,
     condition: SpotCondition.nativeUi,
   );
-  static final community = SettingSpot(
-    'community',
-    page: SettingsPageId.hub,
-    group: _help,
-    title: (l) => l.hubSettingsCommunity,
-    keywords: (l) => l.searchKwCommunity,
-    condition: SpotCondition.communityShown,
-  );
 
   // The agents the Host can run (AgentsPage); a row of the hub, not an
   // indexed page: its rows are whatever the Host has.
@@ -1369,12 +1358,6 @@ abstract final class Spots {
     title: (l) => l.updateAutoCheck,
     keywords: (l) => l.searchKwUpdateAuto,
   );
-  static final star = SettingSpot(
-    'star',
-    page: SettingsPageId.about,
-    title: (l) => l.starSettingsTitle,
-    keywords: (l) => l.searchKwStar,
-  );
   static final licenses = SettingSpot(
     'licenses',
     page: SettingsPageId.about,
@@ -1388,7 +1371,6 @@ final _rows = <SettingSpot>[
   Spots.foldTurns,
   Spots.language,
   Spots.askAi,
-  Spots.community,
   Spots.agents,
   Spots.addProvider,
   Spots.permissionCurrent,
@@ -1475,6 +1457,5 @@ final _rows = <SettingSpot>[
   Spots.version,
   Spots.updateCheck,
   Spots.updateAuto,
-  Spots.star,
   Spots.licenses,
 ];

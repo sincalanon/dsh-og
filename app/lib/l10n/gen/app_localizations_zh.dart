@@ -5990,7 +5990,7 @@ class L10nZh extends L10n {
   String get catalogVoiceInputSummary => '输入框里的麦克风';
 
   @override
-  String get catalogCommunitySharingSection => '社区与分享';
+  String get catalogCommunitySharingSection => '机器人与分享';
 
   @override
   String get catalogForum => '论坛';

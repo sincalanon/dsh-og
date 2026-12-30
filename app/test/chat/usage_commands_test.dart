@@ -10,7 +10,6 @@ import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/commands_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/usage_state.dart';
-import 'package:dsh_app/ui/chat/balance_widgets.dart';
 import 'package:dsh_app/ui/chat/slash_palette.dart';
 import 'package:dsh_app/ui/chat/usage_sheet.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -234,8 +233,6 @@ void main() {
       expect(result, isA<BalanceOk>());
       final b = (result as BalanceOk).balance;
       expect((b.currency, b.total, b.granted, b.toppedUp), ('CNY', 110.0, 10.0, 100.0));
-      expect(formatMoney(b), '¥110.00');
-      expect(formatThreshold(5), '¥5');
     });
 
     test('401 is an invalid key; anything else is quietly unavailable', () {

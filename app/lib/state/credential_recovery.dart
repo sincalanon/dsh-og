@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../companion/social/companion_social_controller.dart' show socialStoreProvider;
 import '../companion/social/social_identity.dart';
 import '../companion/social/social_models.dart' show companionSocialProvider;
-import '../forum/forum_auth.dart';
 import '../secrets/secure_storage.dart';
 import '../share_hosted/hosted_links_state.dart';
 import 'android_features.dart';
@@ -68,7 +67,6 @@ class CredentialRecovery {
       ..invalidate(socialStoreProvider)
       ..invalidate(socialIdentityProvider)
       ..invalidate(hostedLinksProvider)
-      ..invalidate(relayBackendProvider)
-      ..invalidate(forumAuthProvider);
+      ..invalidate(relayBackendProvider);
   }
 }
