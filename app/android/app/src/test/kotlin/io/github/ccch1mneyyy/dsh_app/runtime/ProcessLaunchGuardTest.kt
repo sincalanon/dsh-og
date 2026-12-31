@@ -135,6 +135,7 @@ class ProcessLaunchGuardTest {
         // dsh-og: 本地引擎 (desktop only): finds, starts and stops llama.cpp / Magnitude / Strata.
         "app/lib/local_engines/engine_process.dart",
         "app/lib/local_engines/hardware_probe.dart",
+        "app/lib/local_engines/engine_installer.dart",
     )
 
     private fun nativeCalls(source: String, language: String): List<Token> {
