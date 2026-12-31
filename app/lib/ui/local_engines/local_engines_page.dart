@@ -382,7 +382,7 @@ class _InstallSection extends ConsumerWidget {
                 key: ValueKey('llama-variant-${v.name}'),
                 title: v.label,
                 subtitle: v == suggested ? '推荐给这台电脑' : null,
-                trailing: v == variant ? Icon(AppIcons.check, size: 18, color: colors.success) : null,
+                trailing: v == variant ? Icon(AppIcons.selected, size: 18, color: colors.success) : null,
                 onTap: installing ? null : () => unawaited(engine.setVariant(v)),
               ),
         if (installing && s.progress != null)
