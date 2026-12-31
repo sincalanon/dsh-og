@@ -5,7 +5,24 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'engine_installer.dart' show knownLocations, latestLlamaTag;
 import 'engine_spec.dart';
+
+/// Where [spec] is: a build dsh-og installed, then PATH, then where the
+/// official installers put it (PATH in this process predates an install).
+Future<String?> findEngine(LocalEngineSpec spec) async {
+  final known = knownLocations(spec);
+  if (spec.id == LocalEngineId.llamaCpp) {
+    for (final path in known) {
+      if (File(path).existsSync()) return path;
+    }
+  }
+  if (await findOnPath(spec) case final onPath?) return onPath;
+  for (final path in known) {
+    if (File(path).existsSync()) return path;
+  }
+  return null;
+}
 
 /// The first of [spec]'s executables on PATH; null when none is.
 Future<String?> findOnPath(LocalEngineSpec spec) async {
@@ -15,10 +32,10 @@ Future<String?> findOnPath(LocalEngineSpec spec) async {
           ? await Process.run('where.exe', [name]).timeout(const Duration(seconds: 5))
           : await Process.run('which', [name]).timeout(const Duration(seconds: 5));
       if (r.exitCode != 0) continue;
-      final first = (r.stdout as String).split(RegExp(r'\r?\n')).map((l) => l.trim()).firstWhere(
-        (l) => l.isNotEmpty,
-        orElse: () => '',
-      );
+      final first = (r.stdout as String)
+          .split(RegExp(r'\r?\n'))
+          .map((l) => l.trim())
+          .firstWhere((l) => l.isNotEmpty, orElse: () => '');
       if (first.isNotEmpty && File(first).existsSync()) return first;
     } catch (_) {}
   }
@@ -88,6 +105,15 @@ class EngineRelease {
 
 /// The engine's latest GitHub release; null when GitHub can't be reached.
 Future<EngineRelease?> latestRelease(LocalEngineSpec spec) async {
+  // llama.cpp's `releases/latest` is a source-only tag; its builds are `b<number>`.
+  if (spec.id == LocalEngineId.llamaCpp) {
+    try {
+      final tag = await latestLlamaTag();
+      return EngineRelease(tag: tag, url: 'https://github.com/${spec.repo}/releases/tag/$tag');
+    } catch (_) {
+      return null;
+    }
+  }
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   try {
     final req = await client.getUrl(spec.latestReleaseApi);

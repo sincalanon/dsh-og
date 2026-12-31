@@ -4,6 +4,7 @@
 // it to the chat as a channel.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../local_engines/engine_installer.dart';
 import '../../local_engines/engine_spec.dart';
 import '../../local_engines/hardware_probe.dart';
 import '../../local_engines/local_engines_state.dart';
@@ -26,7 +28,8 @@ String _phaseLabel(LocalEngineState s, LocalEngineSpec spec) => switch (s.phase)
   EnginePhase.starting => '启动中…',
   EnginePhase.running => '运行中 · ${spec.portEditable ? (s.port ?? spec.defaultPort) : spec.defaultPort}',
   EnginePhase.stopping => '停止中…',
-  EnginePhase.failed => '启动失败',
+  EnginePhase.failed => s.message?.startsWith('安装失败') == true ? '安装失败' : '启动失败',
+  EnginePhase.installing => s.path == null ? '安装中…' : '更新中…',
 };
 
 Future<void> _open(BuildContext context, String url) async {
@@ -66,9 +69,8 @@ class LocalEnginesSection extends ConsumerWidget {
                 title: spec.label,
                 subtitle: spec.note,
                 value: Text(_phaseLabel(s, spec), style: TextStyle(color: tone)),
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute<void>(builder: (_) => LocalEnginePage(id: spec.id))),
+                onTap: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LocalEnginePage(id: spec.id))),
               );
             },
           ),
@@ -123,11 +125,7 @@ class HardwareCard extends ConsumerWidget {
   }
 
   static String _cpuLine(HardwareInfo hw) {
-    final parts = [
-      hw.cpu ?? '未知',
-      if (hw.cores != null) '${hw.cores} 核',
-      if (hw.threads != null) '${hw.threads} 线程',
-    ];
+    final parts = [hw.cpu ?? '未知', if (hw.cores != null) '${hw.cores} 核', if (hw.threads != null) '${hw.threads} 线程'];
     return parts.join(' · ');
   }
 }
@@ -158,10 +156,7 @@ class _LocalEnginePageState extends ConsumerState<LocalEnginePage> {
   }
 
   Future<void> _pickExecutable() async {
-    final file = await FilePicker.pickFile(
-      dialogTitle: '选择 ${spec.label} 程序',
-      type: FileType.any,
-    );
+    final file = await FilePicker.pickFile(dialogTitle: '选择 ${spec.label} 程序', type: FileType.any);
     if (file?.path case final path?) await _engine.setPath(path);
   }
 
@@ -195,7 +190,9 @@ class _LocalEnginePageState extends ConsumerState<LocalEnginePage> {
               title: '状态',
               value: Text(
                 _phaseLabel(s, spec),
-                style: TextStyle(color: s.running ? colors.success : (s.phase == EnginePhase.failed ? colors.warning : null)),
+                style: TextStyle(
+                  color: s.running ? colors.success : (s.phase == EnginePhase.failed ? colors.warning : null),
+                ),
               ),
             ),
             if (s.message case final message?)
@@ -239,11 +236,12 @@ class _LocalEnginePageState extends ConsumerState<LocalEnginePage> {
             title: '可用模型',
             children: [for (final m in s.models) SettingsTile(title: m)],
           ),
+        _InstallSection(id: widget.id),
         SettingsSection(
           title: '程序',
           footer: Text(
             s.path == null
-                ? '没在 PATH 里找到 ${spec.executables.first}。可以从官方页面下载，或手动选择它的位置。'
+                ? '没找到 ${spec.executables.first}。可以一键安装，或手动选择它的位置。'
                 : s.pathFound
                 ? '自动找到的位置。'
                 : '手动选择的位置。',
@@ -256,10 +254,7 @@ class _LocalEnginePageState extends ConsumerState<LocalEnginePage> {
               onTap: canEdit ? () => unawaited(_pickExecutable()) : null,
             ),
             if (s.path != null && !s.pathFound)
-              SettingsTile(
-                title: '改回自动查找',
-                onTap: canEdit ? () => unawaited(_engine.setPath(null)) : null,
-              ),
+              SettingsTile(title: '改回自动查找', onTap: canEdit ? () => unawaited(_engine.setPath(null)) : null),
             if (spec.needsModelFile)
               SettingsTile(
                 icon: AppIcons.folder,
@@ -310,11 +305,7 @@ class _LocalEnginePageState extends ConsumerState<LocalEnginePage> {
               ),
               onTap: () => unawaited(_engine.checkUpdate()),
             ),
-            SettingsTile(
-              icon: AppIcons.refresh,
-              title: '检查更新',
-              onTap: () => unawaited(_engine.checkUpdate()),
-            ),
+            SettingsTile(icon: AppIcons.refresh, title: '检查更新', onTap: () => unawaited(_engine.checkUpdate())),
             SettingsTile(
               icon: AppIcons.download,
               title: s.updateAvailable || s.path == null ? '去官方页面下载' : '官方发布页',
@@ -342,6 +333,84 @@ class _LocalEnginePageState extends ConsumerState<LocalEnginePage> {
               ),
             ],
           ),
+      ],
+    );
+  }
+}
+
+/// 一键安装 / 更新 (Windows): llama.cpp's build for this computer, or the
+/// official installer of Magnitude and Strata.
+class _InstallSection extends ConsumerWidget {
+  const _InstallSection({required this.id});
+
+  final LocalEngineId id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!Platform.isWindows) return const SizedBox.shrink();
+    final spec = localEngine(id);
+    final s = ref.watch(localEngineProvider(id));
+    final engine = ref.read(localEngineProvider(id).notifier);
+    final colors = DshColors.of(context);
+    final theme = Theme.of(context);
+    final installed = s.path != null;
+    final installing = s.phase == EnginePhase.installing;
+    final hw = ref.watch(hardwareInfoProvider).value;
+    final suggested = suggestedLlamaVariant(hw);
+    final variant = s.variant ?? suggested;
+    final hasNvidia = hw?.gpus.any((g) => g.name.toLowerCase().contains('nvidia')) ?? false;
+    final String action;
+    if (!installed) {
+      action = '一键安装';
+    } else if (s.updateAvailable) {
+      action = '更新到 ${s.latest!.tag}';
+    } else {
+      action = spec.id == LocalEngineId.llamaCpp ? '重新安装最新版' : '运行官方安装程序（更新）';
+    }
+    return SettingsSection(
+      title: installed ? '更新' : '安装',
+      footer: Text(
+        spec.id == LocalEngineId.llamaCpp
+            ? '从 GitHub 下载 llama.cpp 官方 Windows 版，放在本机用户目录（dsh-og\\engines），只保留最新一份；GitHub 连不上时自动换加速线路。${s.running ? '更新时会先停止，装好后再启动。' : ''}'
+            : '运行 ${spec.label} 官方安装脚本（PowerShell，无需管理员权限），已安装时会原地更新。${s.running ? '更新时会先停止，装好后再启动。' : ''}',
+      ),
+      children: [
+        if (spec.id == LocalEngineId.llamaCpp)
+          for (final v in LlamaVariant.values)
+            if (v != LlamaVariant.cuda || hasNvidia || variant == LlamaVariant.cuda)
+              SettingsTile(
+                key: ValueKey('llama-variant-${v.name}'),
+                title: v.label,
+                subtitle: v == suggested ? '推荐给这台电脑' : null,
+                trailing: v == variant ? Icon(AppIcons.check, size: 18, color: colors.success) : null,
+                onTap: installing ? null : () => unawaited(engine.setVariant(v)),
+              ),
+        if (installing && s.progress != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 10, SettingsMetrics.inset, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(value: s.progress!.fraction),
+                const SizedBox(height: 6),
+                Text(
+                  s.progress!.step,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+                ),
+              ],
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(SettingsMetrics.inset, 10, SettingsMetrics.inset, 14),
+          child: FilledButton.icon(
+            key: const ValueKey('local-engine-install'),
+            onPressed: s.busy ? null : () => unawaited(engine.install()),
+            icon: const Icon(AppIcons.download, size: 18),
+            label: Text(installing ? (installed ? '更新中…' : '安装中…') : action),
+          ),
+        ),
       ],
     );
   }

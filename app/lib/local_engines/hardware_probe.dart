@@ -110,11 +110,14 @@ $d = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object D
 ''';
 
 Future<HardwareInfo> _probeWindows() async {
-  final result = await Process.run(
-    'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', _cimScript],
-    stdoutEncoding: utf8,
-  ).timeout(const Duration(seconds: 20));
+  final result = await Process.run('powershell.exe', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-ExecutionPolicy',
+    'Bypass',
+    '-Command',
+    _cimScript,
+  ], stdoutEncoding: utf8).timeout(const Duration(seconds: 20));
   final json = jsonDecode((result.stdout as String).trim()) as Map<String, dynamic>;
   final cpu = json['cpu'] as Map<String, dynamic>?;
   final gpus = <GpuInfo>[
@@ -138,7 +141,11 @@ Future<HardwareInfo> _probeWindows() async {
     disks: [
       for (final d in _list(json['disk']))
         if (d is Map && d['DeviceID'] is String)
-          DiskInfo(drive: d['DeviceID'] as String, freeBytes: _int(d['FreeSpace']) ?? 0, sizeBytes: _int(d['Size']) ?? 0),
+          DiskInfo(
+            drive: d['DeviceID'] as String,
+            freeBytes: _int(d['FreeSpace']) ?? 0,
+            sizeBytes: _int(d['Size']) ?? 0,
+          ),
     ],
   );
 }

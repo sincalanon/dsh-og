@@ -10,11 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/models_state.dart' show modelCatalogProvider;
 import '../state/providers_state.dart';
+import 'engine_installer.dart';
 import 'engine_process.dart';
 import 'engine_spec.dart';
 import 'hardware_probe.dart';
 
-enum EnginePhase { unknown, missing, stopped, starting, running, stopping, failed }
+enum EnginePhase { unknown, missing, stopped, starting, running, stopping, failed, installing }
 
 @immutable
 class LocalEngineState {
@@ -33,6 +34,8 @@ class LocalEngineState {
     this.channelId,
     this.registering = false,
     this.startedHere = false,
+    this.progress,
+    this.variant,
   });
 
   final EnginePhase phase;
@@ -60,8 +63,15 @@ class LocalEngineState {
   /// Started by this app (so 停止 ends it); false for one already running.
   final bool startedHere;
 
+  /// While installing or updating.
+  final InstallProgress? progress;
+
+  /// llama.cpp: the build chosen for this computer (null: suggested).
+  final LlamaVariant? variant;
+
   bool get running => phase == EnginePhase.running;
-  bool get busy => phase == EnginePhase.starting || phase == EnginePhase.stopping || registering;
+  bool get busy =>
+      phase == EnginePhase.starting || phase == EnginePhase.stopping || phase == EnginePhase.installing || registering;
   bool get updateAvailable => latest != null && isNewer(latest!.tag, version);
 
   LocalEngineState copyWith({
@@ -82,6 +92,9 @@ class LocalEngineState {
     String? channelId,
     bool? registering,
     bool? startedHere,
+    InstallProgress? progress,
+    bool clearProgress = false,
+    LlamaVariant? variant,
   }) => LocalEngineState(
     phase: phase ?? this.phase,
     path: clearPath ? null : (path ?? this.path),
@@ -97,6 +110,8 @@ class LocalEngineState {
     channelId: channelId ?? this.channelId,
     registering: registering ?? this.registering,
     startedHere: startedHere ?? this.startedHere,
+    progress: clearProgress ? null : (progress ?? this.progress),
+    variant: variant ?? this.variant,
   );
 }
 
@@ -129,6 +144,7 @@ class LocalEngineController extends Notifier<LocalEngineState> {
       modelFile: prefs.getString(_prefix('model')),
       extraArgs: prefs.getString(_prefix('args')) ?? '',
       channelId: prefs.getString(_prefix('channel')),
+      variant: LlamaVariant.values.asNameMap()[prefs.getString(_prefix('variant')) ?? ''],
     );
     await refresh();
   }
@@ -138,7 +154,7 @@ class LocalEngineController extends Notifier<LocalEngineState> {
     var path = state.path;
     var found = false;
     if (path == null || path.isEmpty) {
-      path = await findOnPath(spec);
+      path = await findEngine(spec);
       found = path != null;
     }
     final models = await listModels(baseUrl);
@@ -153,8 +169,8 @@ class LocalEngineController extends Notifier<LocalEngineState> {
       models: models ?? const [],
       phase: running
           ? EnginePhase.running
-          : state.phase == EnginePhase.starting
-          ? EnginePhase.starting
+          : state.phase == EnginePhase.starting || state.phase == EnginePhase.installing
+          ? state.phase
           : (path == null ? EnginePhase.missing : EnginePhase.stopped),
     );
     if (running) _watch();
@@ -298,12 +314,67 @@ class LocalEngineController extends Notifier<LocalEngineState> {
     });
   }
 
+  Future<void> setVariant(LlamaVariant variant) async {
+    await (await SharedPreferences.getInstance()).setString(_prefix('variant'), variant.name);
+    state = state.copyWith(variant: variant);
+  }
+
+  /// Installs the engine, or updates it in place when it is already there.
+  /// A running engine is stopped first and started again afterwards.
+  Future<void> install() async {
+    if (state.busy) return;
+    final wasRunning = state.running && state.startedHere;
+    if (state.running) await stop();
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      phase: EnginePhase.installing,
+      log: const [],
+      clearMessage: true,
+      progress: const InstallProgress('准备…'),
+    );
+    final lines = <String>[];
+    void log(String line) {
+      lines.add(line);
+      if (lines.length > EngineRun.keepLines) lines.removeAt(0);
+      if (ref.mounted) state = state.copyWith(log: List.unmodifiable(lines));
+    }
+
+    void progress(InstallProgress p) {
+      if (ref.mounted) state = state.copyWith(progress: p);
+    }
+
+    try {
+      final String? exe;
+      if (spec.id == LocalEngineId.llamaCpp) {
+        final variant = state.variant ?? suggestedLlamaVariant(ref.read(hardwareInfoProvider).value);
+        exe = await installLlamaCpp(variant, progress);
+      } else {
+        exe = await runOfficialInstaller(spec, progress, log);
+      }
+      if (!ref.mounted) return;
+      // Back to automatic lookup, which now finds the new build first.
+      await (await SharedPreferences.getInstance()).remove(_prefix('path'));
+      state = state.copyWith(
+        clearPath: true,
+        pathFound: false,
+        phase: EnginePhase.stopped,
+        clearProgress: true,
+        message: exe == null ? '安装完成，但没找到 ${spec.label} 程序。可手动选择位置。' : '${spec.label} 已安装到 $exe',
+      );
+      await refresh();
+      await checkUpdate();
+      if (wasRunning && ref.mounted) await start();
+    } catch (error) {
+      if (ref.mounted) {
+        state = state.copyWith(phase: EnginePhase.failed, clearProgress: true, message: '安装失败：$error');
+      }
+    }
+  }
+
   Future<void> checkUpdate() async {
     final latest = await latestRelease(spec);
     if (!ref.mounted) return;
-    state = latest == null
-        ? state.copyWith(message: '暂时连不上 GitHub，稍后再试。')
-        : state.copyWith(latest: latest, clearMessage: true);
+    state = latest == null ? state.copyWith(message: '暂时连不上 GitHub，稍后再试。') : state.copyWith(latest: latest);
   }
 
   /// Adds the running engine as a custom channel on the active DSH (or
@@ -319,9 +390,16 @@ class LocalEngineController extends Notifier<LocalEngineState> {
           ProviderModelSpec(id: m.id, name: m.name, contextWindow: m.contextWindow, maxTokens: m.maxTokens),
       ];
       final snapshot = await ref.read(customProvidersProvider.future);
-      final existing = snapshot?.providers.where((p) => p.id == state.channelId || p.baseUrl == found.baseUrl).firstOrNull;
+      final existing = snapshot?.providers
+          .where((p) => p.id == state.channelId || p.baseUrl == found.baseUrl)
+          .firstOrNull;
       final channelId = await actions.save(
-        ProviderDraft(name: spec.channelName, api: ProviderApi.openaiCompletions, baseUrl: found.baseUrl, models: models),
+        ProviderDraft(
+          name: spec.channelName,
+          api: ProviderApi.openaiCompletions,
+          baseUrl: found.baseUrl,
+          models: models,
+        ),
         existing: existing,
       );
       await (await SharedPreferences.getInstance()).setString(_prefix('channel'), channelId);
@@ -331,10 +409,7 @@ class LocalEngineController extends Notifier<LocalEngineState> {
       }
     } catch (error) {
       if (ref.mounted) {
-        state = state.copyWith(
-          registering: false,
-          message: '引擎已运行，但没能加入模型渠道：${_reason(error)}。连上本机 DSH 后点「加入模型渠道」。',
-        );
+        state = state.copyWith(registering: false, message: '引擎已运行，但没能加入模型渠道：${_reason(error)}。连上本机 DSH 后点「加入模型渠道」。');
       }
     }
   }
